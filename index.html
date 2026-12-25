@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="manifest.json" />
+  <title>Top Ten Themen</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --min-color: #f87171;
+      --max-color: #4ade80;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 1.5rem 1.25rem calc(1.5rem + env(safe-area-inset-bottom));
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .counter {
+      font-size: 0.875rem;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.06);
+      padding: 0.35rem 0.75rem;
+      border-radius: 999px;
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: 1.5rem;
+      padding: 2rem 1.5rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 320px;
+      margin: auto 0;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .card.fade {
+      opacity: 0.25;
+      transform: scale(0.98);
+    }
+
+    .prompt {
+      font-size: 1.35rem;
+      line-height: 1.45;
+      font-weight: 600;
+      margin-bottom: 2rem;
+    }
+
+    .scale {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 1.25rem;
+    }
+
+    .scale-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      font-size: 0.95rem;
+      line-height: 1.35;
+    }
+
+    .badge {
+      font-weight: 800;
+      font-size: 0.85rem;
+      min-width: 2rem;
+      text-align: center;
+      padding: 0.2rem 0.4rem;
+      border-radius: 0.5rem;
+      flex-shrink: 0;
+    }
+
+    .badge.min {
+      background: rgba(248, 113, 113, 0.15);
+      color: var(--min-color);
+    }
+
+    .badge.max {
+      background: rgba(74, 222, 128, 0.15);
+      color: var(--max-color);
+    }
+
+    .controls {
+      margin-top: 2rem;
+      display: flex;
+      gap: 0.75rem;
+    }
+
+    button {
+      border: none;
+      border-radius: 1rem;
+      font-size: 1.05rem;
+      font-weight: 600;
+      padding: 1rem;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    button:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      flex: 1;
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    .btn-primary:active {
+      background: var(--accent-dark);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      padding: 1rem 1.25rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Top Ten</h1>
+    <div class="counter" id="counter">25 / 25</div>
+  </header>
+
+  <main class="card" id="card">
+    <div class="prompt" id="prompt">Tippe auf „Nächstes Thema“, um die Runde zu starten.</div>
+    <div class="scale">
+      <div class="scale-row">
+        <span class="badge min">1</span>
+        <span id="minLabel">Niedrigste Stufe</span>
+      </div>
+      <div class="scale-row">
+        <span class="badge max">10</span>
+        <span id="maxLabel">Höchste Stufe</span>
+      </div>
+    </div>
+  </main>
+
+  <div class="controls">
+    <button class="btn-secondary" id="resetBtn" title="Neu mischen">↻</button>
+    <button class="btn-primary" id="nextBtn">Nächstes Thema</button>
+  </div>
+
+  <script>
+    const themes = [
+      { prompt: "Du wachst morgens auf und stellst fest, dass du in ein Tier verwandelt wurdest. Welches Tier ist es?", min: "Völlig hilflos / Peinlich", max: "Absolut mächtig / Cool" },
+      { prompt: "Du bist ein Einbrecher und wirst auf frischer Tat ertappt. Was ist deine Ausrede?", min: "Glaubt dir kein Mensch", max: "Genial, du kommst damit durch" },
+      { prompt: "Ihr strandet auf einer einsamen Insel. Welchen einzigen Gegenstand hast du dabei?", min: "Komplett nutzlos", max: "Rettet euch allen das Leben" },
+      { prompt: "Ein Genie gewährt dir einen Wunsch, aber du willst ihn nicht für Geld oder Macht verschwenden. Was wünschst du dir?", min: "Komplett sinnlos / Kleinlich", max: "Richtig clever / Lebensverändernd" },
+      { prompt: "Du musst das erste Date sofort abbrechen. Welchen Grund erfindest du?", min: "Offensichtlich gelogen & unhöflich", max: "Absolut verständlich & höflich" },
+      { prompt: "Ihr seid in einem Horrorfilm. Was ist dein erster Satz, nachdem das Licht ausgegangen ist?", min: "Du stirbst als Erster", max: "Du überlebst den ganzen Film" },
+      { prompt: "Du eröffnest ein Restaurant. Wie heißt es?", min: "Niemand geht dort freiwillig hin", max: "Sofort auf Monate ausgebucht" },
+      { prompt: "Du wirst von der Polizei angehalten, weil du zu schnell warst. Was sagst du?", min: "Direkt in Handschellen", max: "Sie lassen dich ohne Strafe fahren" },
+      { prompt: "Welches Geräusch macht man, wenn man aus Versehen eine sehr teure Vase in einem Museum umwirft?", min: "Extrem peinlich / Panisch", max: "Absolut souverän / Unauffällig" },
+      { prompt: "Du bist ein Superheld, aber deine Superkraft ist extrem spezifisch. Welche ist es?", min: "Völlig nutzlos", max: "Überraschend mächtig" },
+      { prompt: "Du kommst zwei Stunden zu spät zu einem wichtigen Termin. Was ist deine Erklärung?", min: "Katastrophal schlecht", max: "Niemand kann dir böse sein" },
+      { prompt: "Was ist das schlimmste oder beste Geschenk, das du deinem Partner zum Jahrestag machen kannst?", min: "Sofortige Trennung", max: "Tränen der Freude" },
+      { prompt: "Du wirst zum König eines Landes gekrönt. Was ist dein allererstes neues Gesetz?", min: "Völliger Wahnsinn / Diktatur", max: "Alle feiern dich auf der Straße" },
+      { prompt: "Welche Nachricht willst du nachts um 3 Uhr auf keinen Fall / unbedingt auf deinem Handy lesen?", min: "Absoluter Albtraum", max: "Beste Nachricht des Jahres" },
+      { prompt: "Du musst eine Rede auf der Hochzeit deines besten Freundes halten. Wie fängst du an?", min: "Peinliche Stille im ganzen Saal", max: "Standing Ovations" },
+      { prompt: "Du findest eine geheime Tür in deinem Keller. Was verbirgt sich dahinter?", min: "Extrem enttäuschend", max: "Der Fund deines Lebens" },
+      { prompt: "Welche neue Sportart schlägst du für die nächsten Olympischen Spiele vor?", min: "Völlig langweilig / Absurd", max: "Sofort ein weltweiter Publikumsmagnet" },
+      { prompt: "Du bist ein Geist und willst die neuen Bewohner deines Hauses erschrecken. Was machst du?", min: "Eher süß oder nervig", max: "Sie ziehen noch in derselben Nacht aus" },
+      { prompt: "Du wirst in der Zeit zurück ins Mittelalter geschickt. Mit welcher Fähigkeit aus der Gegenwart beeindruckst du die Leute?", min: "Du wirst sofort als Hexer verbrannt", max: "Sie machen dich zum Herrscher" },
+      { prompt: "Welchen Song wünschst du dir vom DJ, um eine Party zu ruinieren oder eskalieren zu lassen?", min: "Alle gehen sofort nach Hause", max: "Komplette Eskalation auf der Tanzfläche" },
+      { prompt: "Du bist ein Bösewicht in einem James-Bond-Film. Was ist dein großer, teurer Plan zur Weltherrschaft?", min: "Erbärmlich & leicht zu stoppen", max: "Erschreckend brillant" },
+      { prompt: "Was rufst du laut, wenn du aus einem Flugzeug springst?", min: "Völlig unpassend / Panisch", max: "Absolut legendär" },
+      { prompt: "Du musst ein Tier als neues Haustier adoptieren, das eigentlich kein Haustier ist. Welches nimmst du?", min: "Dein Leben ist in akuter Gefahr", max: "Einfach der beste Mitbewohner" },
+      { prompt: "Welcher Beruf wird im Jahr 2050 der beliebteste Job der Welt sein?", min: "Völlig sinnlos", max: "Klingt absolut großartig" },
+      { prompt: "Du wachst mit Amnesie auf und findest nur einen Zettel von dir selbst in der Hosentasche. Was steht drauf?", min: "Komplette Panik", max: "Alles ist gut, sehr beruhigend" }
+    ];
+
+    let pool = [...themes];
+    const cardEl = document.getElementById("card");
+    const promptEl = document.getElementById("prompt");
+    const minEl = document.getElementById("minLabel");
+    const maxEl = document.getElementById("maxLabel");
+    const counterEl = document.getElementById("counter");
+    const nextBtn = document.getElementById("nextBtn");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function updateCounter() {
+      counterEl.textContent = `${pool.length} / ${themes.length}`;
+    }
+
+    function showNextTheme() {
+      if (pool.length === 0) {
+        pool = [...themes];
+      }
+      const index = Math.floor(Math.random() * pool.length);
+      const theme = pool.splice(index, 1)[0];
+
+      cardEl.classList.add("fade");
+      setTimeout(() => {
+        promptEl.textContent = theme.prompt;
+        minEl.textContent = theme.min;
+        maxEl.textContent = theme.max;
+        updateCounter();
+        cardEl.classList.remove("fade");
+      }, 120);
+    }
+
+    function resetPool() {
+      pool = [...themes];
+      updateCounter();
+      cardEl.classList.add("fade");
+      setTimeout(() => {
+        promptEl.textContent = "Karten neu gemischt. Tippe auf „Nächstes Thema“.";
+        minEl.textContent = "Niedrigste Stufe";
+        maxEl.textContent = "Höchste Stufe";
+        cardEl.classList.remove("fade");
+      }, 120);
+    }
+
+    nextBtn.addEventListener("click", showNextTheme);
+    resetBtn.addEventListener("click", resetPool);
+    updateCounter();
+  </script>
+</body>
+</html>
